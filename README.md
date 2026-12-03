@@ -11,8 +11,8 @@ for reactivity, async data, stores, DOM, and server rendering.
 Works with Codex, Claude Code, and other agents supported by
 [`npx skills`](https://github.com/vercel-labs/skills#supported-agents).
 
-Current Solid version: `solid-js@2.0.3` and `@solidjs/web@2.0.3`
-([upstream source](https://github.com/solidjs/solid/tree/68406c2077eff22c67f71db4a16bf7026ddceee1)).
+Current Solid version: `solid-js@2.0.4` and `@solidjs/web@2.0.4`
+([upstream source](https://github.com/solidjs/solid/tree/5420b4a7cd739c4c9cc8a6fff59412cae29a2920)).
 
 ## Install
 

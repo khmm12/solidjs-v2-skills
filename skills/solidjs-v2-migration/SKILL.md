@@ -5,7 +5,7 @@ description: Convert a Solid 1.x project, component, or file to SolidJS 2.0. Use
 
 # Migrate Solid 1.x to 2.0
 
-Reference target: `solid-js@2.0.3` and `@solidjs/web@2.0.3`.
+Reference target: `solid-js@2.0.4` and `@solidjs/web@2.0.4`.
 
 1. **Establish source and target.** Read the installed version/lockfile and the
    requested target. Apply this workflow when converting 1.x to major 2; keep

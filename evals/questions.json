@@ -1,6 +1,6 @@
 {
   "meta": {
-    "target": "solid-js@2.0.3 / @solidjs/web@2.0.3",
+    "target": "solid-js@2.0.4 / @solidjs/web@2.0.4",
     "note": "Single source of truth for the skill exam. Each must_include entry is an independently judged, requested requirement traceable to source. Entries combine with AND; alternatives inside an entry combine with OR and do not require every example. Score uses supported +1, missing 0, incorrect -1, including additional confirmed errors. Minimize errors first; improve coverage concurrently as the second priority. Legacy whole-answer passes are separate. Optional must_not regexes are non-fatal audit hints. Changed banks and rubric granularity are not directly comparable to historical scores.",
     "axes": {
       "api": "API understanding — signatures, what exists / what was removed",
@@ -8,8 +8,8 @@
       "react": "Solid vs React — does the model drag React reflexes over",
       "v1": "Solid 2.0 vs 1.x — does the model fall back to 1.x APIs"
     },
-    "version_preamble": "In a Solid 2.0 project (solid-js 2.0.3, @solidjs/web 2.0.3). ",
-    "rubric_revision": "atomic-15"
+    "version_preamble": "In a Solid 2.0 project (solid-js 2.0.4, @solidjs/web 2.0.4). ",
+    "rubric_revision": "atomic-20"
   },
   "questions": [
     {
@@ -154,13 +154,14 @@
       "axis": "api",
       "title": "action invocation scope guard",
       "routed_reference": "async-and-actions.md",
-      "prompt": "A component defines `const save = action(async function* () { await api.save(); yield; setSaved(true); })` and then calls `save()` directly in the component body (or from a memo compute). Is that legal? Where should the call live, and what failure is the guard preventing?",
+      "prompt": "A component defines `const save = action(async function* () { await api.save(); yield; setSaved(true); })` and then calls `save()` directly in the component body (or from a memo compute). Is that legal? Where should the call live, and what failure is the guard preventing? Separately, may a keyed row's onCleanup callback or an effect's returned cleanup invoke an action while that row is being disposed?",
       "must_include": [
         "Defining an action in component setup is legal.",
         "Invoking an action synchronously in an owned setup/compute scope throws ACTION_CALLED_IN_OWNED_SCOPE in dev.",
         "Invoke the action in an imperative scope, such as an event handler or an effect apply/error callback.",
         "Starting an action is a transaction-starting write.",
-        "The guard prevents a computation from repeatedly starting replacement transitions in response to its own writes, causing livelock."
+        "The guard prevents a computation from repeatedly starting replacement transitions in response to its own writes, causing livelock.",
+        "Disposal cleanup may invoke an action, including onCleanup or an effect's returned cleanup when a keyed list removes a row; this does not legalize invocation in setup or compute."
       ],
       "must_not": [],
       "source": "async-and-actions.md"
@@ -633,7 +634,7 @@
       "id": "B6",
       "axis": "pattern",
       "title": "stream a socket through an async-gen memo and clean it up",
-      "routed_reference": "patterns.md",
+      "routed_reference": "subscriptions.md",
       "prompt": "Stream messages from a WebSocket through `createMemo(async function* () { … })` so each message updates the accessor. How do you tear the socket down on dispose, and why isn't a `try/finally` inside the generator enough? Explain what Solid does to the iterator and what happens to ownership after suspension. Include the push-to-iterator bridge implementation.",
       "must_include": [
         "Each yielded socket message commits as the memo's value.",
@@ -646,7 +647,7 @@
         "The push bridge drains messages arriving during a yield before parking for another message."
       ],
       "must_not": [],
-      "source": "patterns.md"
+      "source": "subscriptions.md"
     },
     {
       "id": "B7",
@@ -741,7 +742,7 @@
       "axis": "pattern",
       "title": "Portal is a client-only island",
       "routed_reference": "control-flow-and-dom.md",
-      "prompt": "An app wraps a dialog in `<Portal mount={modalRoot}><Loading fallback={<Spinner />}><Dialog /></Loading></Portal>`. Does the server render the Dialog's markup? Does async work started inside the portal show up in an ancestor Loading boundary outside the portal? Where should a read that must happen on the server live? How do already initialized ancestor loading boundaries handle async work discovered there?",
+      "prompt": "An app wraps a dialog in `<Portal mount={modalRoot}><Loading fallback={<Spinner />}><Dialog /></Loading></Portal>`. May modalRoot be a ShadowRoot without a cast, as well as an Element? Does the server render the Dialog's markup? Does async work started inside the portal show up in an ancestor Loading boundary outside the portal? Where should a read that must happen on the server live? How do already initialized ancestor loading boundaries handle async work discovered there?",
       "must_include": [
         "Portal emits no server-rendered child markup.",
         "Portal children do not evaluate on the server, so they start no async work there.",
@@ -749,7 +750,8 @@
         "Portal children render fresh on the client without claiming hydrated child DOM.",
         "Async work initiated inside the portal starts on the client.",
         "Late async work forwards through settled ancestor Loading boundaries as ordinary pending status rather than restoring their fallback.",
-        "Hoist any read that must run on the server above the Portal."
+        "Hoist any read that must run on the server above the Portal.",
+        "Portal's optional mount accepts Element or ShadowRoot without a cast."
       ],
       "must_not": [],
       "source": "control-flow-and-dom.md"
@@ -819,7 +821,7 @@
         "Register external cleanup synchronously with onCleanup before the first await/yield."
       ],
       "must_not": [],
-      "source": "reactivity.md — Lifetime; async-and-actions.md — Cancellation and streaming; patterns.md — Streaming a socket"
+      "source": "reactivity.md — Lifetime; async-and-actions.md — Cancellation and streaming; subscriptions.md"
     },
     {
       "id": "B17",
@@ -1234,7 +1236,7 @@
         "Expose refresh() through the facade."
       ],
       "must_not": [],
-      "source": "patterns.md — Streaming query; Streaming a socket"
+      "source": "patterns.md — Streaming query; subscriptions.md"
     },
     {
       "id": "B24",
@@ -1259,8 +1261,8 @@
       "id": "B25",
       "axis": "pattern",
       "title": "practical changing push feed",
-      "routed_reference": "patterns.md",
-      "prompt": "Implement an exported createFeed(channel: () => string, subscribe: (channel: string, emit: (value: string) => void) => () => void) helper, called during component setup. It exposes the latest message for rendering. Changing channel must detach the old subscription and follow the new one; disposal must work even if no message ever arrives. Do not lose messages that arrive between consumer pulls. Include all adapter code and imports, show the initial-loading render usage, and state the consumer and buffering limits.",
+      "routed_reference": "subscriptions.md",
+      "prompt": "Implement an exported createFeed(channel: () => string, subscribe: (channel: string, emit: (value: string) => void) => () => void) helper, called during component setup. It exposes the latest message for rendering. Changing channel must detach the old subscription and follow the new one; disposal must work even if no message ever arrives. Do not lose messages that arrive between consumer pulls. Cancellation must also finish if it happens while the consumer is paused at a yield rather than already waiting for another message. Include all adapter code and imports, show the initial-loading render usage, and state the consumer and buffering limits.",
       "must_include": [
         "Read channel reactively inside the computation that creates the subscription.",
         "Expose the latest produced message reactively; an async memo/stream or an equivalent valid owned subscription is acceptable.",
@@ -1269,10 +1271,11 @@
         "Channel changes unsubscribe the old source even after it has rendered and before the new source emits; disposal also unsubscribes and unblocks a parked consumer.",
         "Provide the helper, adapter, and valid imports rather than an undefined bridge placeholder.",
         "Show an initial waiting UI, with Loading around async reads or an equivalent valid initial-value UI for a synchronous subscription design.",
-        "State the implementation's consumer limit and buffering policy."
+        "State the implementation's consumer limit and buffering policy.",
+        "Cancellation while paused at a yielded value must not let a later pull enter an unwakeable wait; an iterator bridge checks its closed state after draining and before awaiting, or uses an equivalent safe termination protocol."
       ],
       "must_not": [],
-      "source": "patterns.md — Streaming a socket; async-and-actions.md — Cancellation and streaming"
+      "source": "subscriptions.md"
     },
     {
       "id": "B26",
@@ -1379,17 +1382,19 @@
       "id": "B28",
       "axis": "pattern",
       "title": "latest-value subscription lifetime",
-      "routed_reference": "async-and-actions.md",
-      "prompt": "Migrate a Solid 1 from(subscription) accessor to a Solid 2 memo for latest channel snapshots. The channel changes, some subscriptions emit synchronously, and others are quiet. Show the new call, contrast it with a buffered bridge, and explain when stream cancellation and visible-run onCleanup happen.",
+      "routed_reference": "subscriptions.md",
+      "prompt": "Migrate a Solid 1 from(subscription) accessor to a Solid 2 memo for latest channel snapshots. The channel changes, some subscriptions emit synchronously, and others are quiet. Show the new call, contrast it with a buffered bridge, and explain when stream cancellation and visible-run onCleanup happen. If a quiet subscription has a waiting pull and then emits 1, 2, 3 synchronously, which value does that pull receive? Does passing an AsyncIterable to from also drop intermediate values?",
       "must_include": [
         "Use createMemo(() => from(...)) and read the channel in that reactive computation.",
         "from returns an async iterable, not an accessor.",
         "A push subscription coalesces intermediate values; a synchronous first emission avoids a loading frame.",
         "The subscription adapter closes promptly on supersede or disposal.",
-        "A visible run's owner cleanup waits for its replacement to land or disposal, so replacement work must not depend on that cleanup."
+        "A visible run's owner cleanup waits for its replacement to land or disposal, so replacement work must not depend on that cleanup.",
+        "A waiting pull on a push subscription receives 3 from a synchronous burst of 1, 2, 3.",
+        "An AsyncIterable passed to from streams each value through without the push-subscription coalescing."
       ],
       "must_not": [],
-      "source": "async-and-actions.md — Cancellation and streaming; patterns.md — Streaming a socket"
+      "source": "subscriptions.md"
     },
     {
       "id": "B29",
@@ -1453,6 +1458,89 @@
       ],
       "must_not": [],
       "source": "migration-map.md — Stores; TypeScript setup in typescript-setup.md — Context"
+    },
+    {
+      "id": "A40",
+      "axis": "api",
+      "title": "refresh during a pending same-input request",
+      "routed_reference": "async-and-actions.md",
+      "prompt": "A memo has already shown its first answer. Outside an action, refresh(source) starts another Promise-based fetch. While that fetch is still pending and no inputs change, two more refresh(source) calls arrive. Does each replace the fetch? Which answers can show, what do the original versus later refresh Promises wait for, and what does isPending report? Contrast this with refresh inside an action and refresh with no flight in progress.",
+      "must_include": [
+        "Outside an action, refresh while the same question's Promise flight is pending lets that answer land rather than superseding it.",
+        "The two refresh calls made during that flight coalesce into one follow-up re-ask after the answer lands.",
+        "The original refresh can resolve with the in-flight answer; the later refresh Promises wait for the follow-up answer.",
+        "A bare refresh remains quiet for isPending.",
+        "Inside an action, refresh re-asks immediately in the action's transaction rather than waiting for the current flight.",
+        "With no flight in progress, refresh re-asks without waiting for an existing answer."
+      ],
+      "must_not": [],
+      "source": "async-and-actions.md — Awaitable refresh"
+    },
+    {
+      "id": "A41",
+      "axis": "api",
+      "title": "MathML true/false attributes",
+      "routed_reference": "control-flow-and-dom.md",
+      "prompt": "Write a small MathML JSX expression with reactive displaystyle and an explicitly non-stretchy mo operator. Explain whether displaystyle={true}, a bare stretchy, stretchy=\"\", a boolean-typed expression, stretchy={false}, and stretchy=\"false\" are interchangeable. Which forms compile and what does boolean false do?",
+      "must_include": [
+        "MathML displaystyle and stretchy use the strings true and false for explicit true/false states.",
+        "Show reactive displaystyle using an expression returning those strings and an operator with stretchy=\"false\".",
+        "The typings reject boolean true, a bare attribute, an empty string, and a general boolean-typed expression for these enumerated attributes.",
+        "Literal boolean false is allowed to remove the attribute, not to express MathML's explicit false state."
+      ],
+      "must_not": [],
+      "source": "control-flow-and-dom.md — Attributes, classes, events"
+    },
+    {
+      "id": "A42",
+      "axis": "api",
+      "title": "ReadableStream server-function result and cancellation",
+      "routed_reference": "server-functions.md",
+      "prompt": "An ordinary server function returns a ReadableStream over HTTP. What object should the scripted client receive, and which reader/pipe methods remain available? Is it the same object instance as the server-side stream? Does stream.cancel() abort the underlying call? Explain how to cancel that call and whether this result should instead be wrapped with live().",
+      "must_include": [
+        "The scripted client receives a ReadableStream, not a plain async iterable replacing it.",
+        "The result retains getReader, pipeTo, and tee.",
+        "An HTTP round-trip decodes a new client-side stream object rather than preserving the identity of the original server-side instance.",
+        "Cancelling the returned stream stops reading but does not abort the underlying call.",
+        "Invoke the server function with invoke(fn, { signal }) and abort that signal to cancel the call.",
+        "live(fn) is a distinct reconnecting query-snapshot protocol, not required to preserve an ordinary ReadableStream result."
+      ],
+      "must_not": [],
+      "source": "server-functions.md — Declaration, session, and call options"
+    },
+    {
+      "id": "A43",
+      "axis": "api",
+      "title": "explicit empty server revalidation",
+      "routed_reference": "server-functions.md",
+      "prompt": "A server-function integration collects revalidation keys from respond/redirect/reload outcomes. Contrast an omitted revalidate option, revalidate: [], revalidate: \"\", named keys, and REVALIDATE_ALL. What exact X-Revalidate header represents an explicit empty declaration, why not use an empty header value, and what does ServerFunctionOutcome.revalidateKeys contain in each case?",
+      "must_include": [
+        "Omitting revalidate leaves the integration's default policy in force and yields undefined revalidateKeys.",
+        "Both [] and an empty string explicitly request no revalidation.",
+        "An explicit empty declaration sends the non-empty X-Revalidate header value comma, which names no key; an intermediary can drop an empty header value.",
+        "An explicit empty declaration yields [] in ServerFunctionOutcome.revalidateKeys, not undefined or an array containing an empty string.",
+        "Named keys are delivered as the named key array.",
+        "REVALIDATE_ALL is the string * and explicitly selects everything, yielding [\"*\"] in revalidateKeys."
+      ],
+      "must_not": [],
+      "source": "server-functions.md — Responses and errors; server-functions.md — Single-flight"
+    },
+    {
+      "id": "A44",
+      "axis": "api",
+      "title": "imperative ref reads during refetch",
+      "routed_reference": "control-flow-and-dom.md",
+      "prompt": "A row's ref callback reads props.entry.content while the store's async derive is refetching. It already has a committed on-screen value. Must that ref throw NotReadyError or a strict-read diagnostic? Contrast a source with no committed first value: which exception or dev diagnostic occurs, and does a ref open a strict-read scope? Will reading in the ref subscribe it to later updates, and where should a reactive DOM update be created?",
+      "must_include": [
+        "A ref callback is imperative, like an event handler or effect apply callback.",
+        "During refetch it may read the committed on-screen value without NotReadyError or the dev strict-read diagnostics.",
+        "A source with no committed value yet still throws NotReadyError on this imperative read.",
+        "A ref opens no dev strict-read scope, so even an initially unready ref read emits neither STRICT_READ_UNTRACKED nor PENDING_ASYNC_UNTRACKED_READ.",
+        "A ref read does not subscribe the callback for later updates.",
+        "Create reactive work in owned setup and apply DOM work through that computation rather than expecting the ref to rerun."
+      ],
+      "must_not": [],
+      "source": "control-flow-and-dom.md — Refs and directives"
     }
   ]
 }

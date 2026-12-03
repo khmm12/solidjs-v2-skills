@@ -325,7 +325,7 @@ function validateGrade(parsed, q, answer) {
 const referencesDir = join(REPO, 'skills/solidjs-v2/references');
 const sources = GRADING === 'facts' && !NOGRADE
   ? [
-    ...readdirSync(referencesDir).filter(id => id.endsWith('.md')).sort().map(id => ({
+    ...readdirSync(referencesDir).filter(id => id.endsWith('.md') || id.endsWith('.ts')).sort().map(id => ({
       id, text: readFileSync(join(referencesDir, id), 'utf8'),
     })),
     { id: 'migration-map.md', text: readFileSync(join(REPO, 'skills/solidjs-v2-migration/references/migration-map.md'), 'utf8') },

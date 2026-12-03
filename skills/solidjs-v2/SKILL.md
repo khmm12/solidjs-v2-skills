@@ -5,7 +5,7 @@ description: SolidJS 2.0 implementation and API explanations, including React co
 
 # SolidJS 2.0
 
-Reference target: `solid-js@2.0.3` and `@solidjs/web@2.0.3`.
+Reference target: `solid-js@2.0.4` and `@solidjs/web@2.0.4`.
 
 ## Confirm the version
 
@@ -72,10 +72,11 @@ empty search results are not evidence that an API is absent.
 |---|---|
 | Editable props, derived values, subscriptions, persistence, DOM timing, diagnostics | [reactivity](references/reactivity.md) |
 | Fetch/render data, save optimistically, show progress, confirm a write by refetch or live echo | [async and actions](references/async-and-actions.md) |
+| Callback feeds, `from`, changing subscriptions, lossless buffering, socket cancellation | [subscription sources](references/subscriptions.md) |
 | Update records, merge server data, select rows, expose nested live views, snapshot/deep | [stores](references/stores.md) |
 | Render lists/branches, load components, SSR streaming, attributes, events, refs | [control flow and DOM](references/control-flow-and-dom.md) |
 | Imports, TypeScript, context, testing setup | [TypeScript setup](references/typescript-setup.md) |
-| Cache-first queries, changing socket subscriptions, selected rows, shared/per-request state | [patterns](references/patterns.md) |
+| Cache-first queries, selected rows, shared/per-request state | [patterns](references/patterns.md) |
 | Naming `createX` and `useX` | [conventions](references/conventions.md) |
 | Server functions, request locals/augmentation, transport, validation, single-flight, no-JS forms | [server functions](references/server-functions.md) |
 | Experimental server components and client slots | [server components](references/server-components.md) |
@@ -84,6 +85,9 @@ empty search results are not evidence that an API is absent.
 
 Adapt the canonical example, preserving its imports, types, ownership, and
 cancellation. Include the helpers needed for the requested implementation.
+For a contrast with an alternative, describe its behavior; add another
+implementation only when requested. Any extra code still needs complete
+ownership and completion paths, not a sketch with those steps left as comments.
 Use the supplied interfaces in usage examples too; accept application-specific
 services as parameters when their implementation is outside the task.
 Use published signatures for exact API claims, including APIs suggested by the

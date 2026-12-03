@@ -5,7 +5,7 @@ description: Review SolidJS 2.0 diffs or files for reactivity, async, DOM, and A
 
 # Review SolidJS 2.0
 
-Reference target: `solid-js@2.0.3` and `@solidjs/web@2.0.3`.
+Reference target: `solid-js@2.0.4` and `@solidjs/web@2.0.4`.
 
 ## Establish scope
 
@@ -20,7 +20,7 @@ Published target typings outrank examples and frozen design RFCs.
 | Component setup | Runs once per mount; reactive props remain `props.x` reads in JSX/compute |
 | Props | JSX passes values through getters; accessor-typed APIs follow their declared types |
 | Derived state | Memo/projection for readonly state; function-form signal/store for writable derivation |
-| Writes/actions | Invoke in handlers, effect apply/error callbacks, or `onSettled`; computation scopes derive |
+| Writes/actions | Invoke in imperative callbacks, including disposal cleanup; computation scopes derive |
 | Read-after-write | Microtask commit; imperative immediate reads follow `flush()` |
 | Effects | Tracked compute + untracked apply; extract fields/deep snapshot in compute, return cleanup from apply |
 | Paint | Both lanes run before paint; render lane measures/updates layout before user effects |
@@ -36,7 +36,7 @@ Published target typings outrank examples and frozen design RFCs.
 | Shallow stores | Replace root slots by reference; preserve inner store proxies in live wrapper views |
 | List callbacks | Identity: value/accessor; positional: accessor/number; custom key: accessor/accessor |
 | Flow bodies | Accessor reads occur in JSX/compute; callback bodies build structure |
-| DOM | Lowercase HTML attributes, camelCase handlers, class arrays/objects, callback refs; use `dynamic`/`dynamicComponent` factories for new mounts |
+| DOM | Lowercase HTML attributes, string true/false states for ARIA/MathML, camelCase handlers, class arrays/objects, callback refs; use `dynamic`/`dynamicComponent` factories for new mounts |
 | Editable inputs | Keep editable text in an `onInput` draft or use an uncontrolled field; explicitly write back a rejected edit that leaves the signal unchanged |
 | SSR | Per-request user state; async data sources; lazy code holds shell, dynamic data follows boundary/options |
 | Server validation | Function directive: body validates; module directive: exported wrapper value is registered |

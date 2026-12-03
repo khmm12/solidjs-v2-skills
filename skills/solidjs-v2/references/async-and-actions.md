@@ -28,7 +28,9 @@ if content is still pending. The fallback lands with the triggering update,
 not ahead of a held frame. Without a boundary,
 pending async delays the client root mount and warns `ASYNC_OUTSIDE_LOADING_BOUNDARY`.
 Streaming SSR instead holds the shell for an unbounded root hole.
-Read pending data in JSX/compute; untracked pending reads throw.
+Read initially pending data in JSX/compute; without a committed value, imperative
+reads also throw. For ref callbacks, see
+[refs](control-flow-and-dom.md#refs-and-directives).
 
 ### Provisional first paint
 
@@ -152,13 +154,26 @@ declare function refresh<T>(
 ): Promise<T extends (...args: any) => infer V ? V : T>;
 ```
 
-`refresh(target)` invalidates the target and returns a Promise for its next
+`refresh(target)` requests a re-ask and returns a Promise for its next
 quiescent state. Superseding invalidations fold into that wait; it returns whatever
 finally settles. An accessor target resolves with its value; a derived store
 target resolves with that store. Pass the original source accessor or the
 derived store root, which carries the `Refreshable` type. To update a row, use
 `await refresh(store)` then read `store.row`; the derive runs for the whole
 store, not one slot. Don't pass an accessor wrapper or cast a nested read.
+
+Outside an action, a refresh with no flight in progress starts a re-ask without
+waiting for an existing answer. For a settled memo with unchanged inputs:
+
+1. The first refresh starts fetch A.
+2. Calls arriving while A's Promise is pending leave A running. They coalesce into
+   one follow-up fetch B, started after A's answer lands.
+3. A's answer can show and the first refresh can resolve with it. The later
+   refresh Promises wait for B's answer, which can then show.
+
+A fast poll therefore does not keep discarding every answer. Inside an action,
+refresh instead re-asks immediately in the action's transaction, even if an
+earlier flight is still pending.
 
 ```ts
 import { createStore, refresh } from "solid-js";
@@ -238,7 +253,7 @@ so completed requests do not accumulate. Test request-first, echo-first, and
 an echo immediately followed by a snapshot without its receipt.
 
 For a custom live-source adapter, preserve the active cancellation in
-[Streaming a socket](patterns.md#streaming-a-socket); iterator `finally` alone
+[Subscription cancellation](subscriptions.md#cancellation-protocol); iterator `finally` alone
 cannot wake a silent connection. Set a timeout for
 fallible live transports: `TimeoutError`, abort's reason, predicate errors, and
 source rejections reject the waiter and compose with action failure/rollback.
@@ -278,6 +293,10 @@ callbacks, `onSettled`, or other imperative scopes. Calling from a component bod
 or computation throws `ACTION_CALLED_IN_OWNED_SCOPE` in dev. This prevents
 livelock: a computation tracking what its action writes can repeatedly start
 replacement transactions before any value commits.
+Disposal cleanup is imperative too: an `onCleanup` callback or an effect's returned
+cleanup may invoke an action even when a keyed list's compute is removing the row.
+Handle its Promise; the teardown exception does not permit action calls in setup
+or compute.
 
 `yield` is the transaction-safe suspension point. After an internal `await`, use
 a bare `yield` before subsequent reactive writes/refresh. Let the action own
@@ -348,34 +367,9 @@ its owner is disposed. Do not make the replacement wait on visible-run cleanup.
 After suspension, owner context is absent (`NO_OWNER_CLEANUP`). Pending lazy
 work survives temporary zero-subscriber gaps; rejoining subscribers reuse it.
 
-`from()` returns an async iterable, not an accessor. For a callback
-subscription or Observable, return it directly from a memo:
-
-```tsx
-import { createMemo, from, Loading } from "solid-js";
-
-function ChannelView(props: {
-  channel: string;
-  subscribe: (channel: string, next: (value: string) => void, error: (error: unknown) => void) => () => void;
-}) {
-  const message = createMemo(() => {
-    const channel = props.channel;
-    const subscribe = props.subscribe;
-    return from<string>((next, error) => subscribe(channel, next, error));
-  });
-  return <Loading fallback={<p>Connecting…</p>}><p>{message()}</p></Loading>;
-}
-```
-
-Read changing props in compute, before registering the subscription. This
-makes the dependencies explicit rather than relying on when the adapter or
-transport invokes a callback. Do not capture a replaceable prop in component setup.
-`from` also accepts an async iterable. Push values coalesce to the latest
-between pulls; synchronous emission during subscribe avoids a loading frame.
-The adapter closes on supersede/disposal. Solid calls `.return()` on a returned
-iterator, but an async generator parked in `await` cannot unwind until that
-await settles. Give low-level sources real cancellation; see the
-[socket pattern](patterns.md#streaming-a-socket).
+For callback subscriptions, Observables, WebSockets and push-to-iterator bridges,
+use [subscription sources](subscriptions.md): it distinguishes latest-snapshot
+`from` from lossless buffering and provides the complete cancellation module.
 
 ## Errors
 

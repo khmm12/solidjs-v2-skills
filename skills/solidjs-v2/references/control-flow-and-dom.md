@@ -139,6 +139,34 @@ ARIA true/false states are strings, not HTML boolean attributes:
 attribute; the string `"false"` exposes an explicit false state. JSX types
 reject boolean `true` for these enumerated ARIA attributes.
 
+MathML true/false attributes (`displaystyle`, `stretchy`, `fence`, `largeop`,
+`movablelimits`, `separator`, `symmetric`, `accent`, `accentunder`) likewise use
+strings for explicit states. **Literal `{false}` is also accepted by the
+published typings**: it is an attribute-removal value, not MathML's false state.
+Do not extend the rejection of a general `boolean` expression to literal `false`.
+
+| MathML JSX | Typechecks? | Result |
+|---|---|---|
+| `stretchy="false"` | Yes | Explicit MathML false state |
+| `stretchy={false}` | Yes | Removes the attribute |
+| `stretchy={flag() ? "true" : "false"}` | Yes | Reactive explicit state |
+| `stretchy={flag()}` with `flag(): boolean` | No | May produce the disallowed value `true` |
+| `stretchy={true}`, bare `stretchy`, or `stretchy=""` | No | Not a valid explicit state |
+
+```tsx
+import { createSignal } from "solid-js";
+
+export function Formula() {
+  const [expanded, setExpanded] = createSignal(false);
+  return <>
+    <button onClick={() => setExpanded(value => !value)}>Toggle display style</button>
+    <math displaystyle={expanded() ? "true" : "false"}>
+      <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+    </math>
+  </>;
+}
+```
+
 ```tsx
 <div class={["card", props.class, { active: active() }]} />
 <button onClick={event => (enabled() ? save : explain)(event)}>Save</button>
@@ -198,6 +226,14 @@ ref. Compose `ref={[el => { node = el; }, autofocus]}`; bare local assignment is
 compiled only for a single `ref={node}`. See [TypeScript setup](typescript-setup.md)
 for `JSX.Ref` and `applyRef`, and [reactivity](reactivity.md) for measurement timing.
 
+A ref callback is imperative, like an event handler or effect apply callback.
+It opens no dev strict-read scope. When its source is refetching, it can read the
+committed on-screen value without `NotReadyError` or strict-read diagnostics.
+With no committed value yet, the read throws `NotReadyError`, but still emits no
+`STRICT_READ_UNTRACKED` or `PENDING_ASYNC_UNTRACKED_READ` diagnostic. A ref read
+does not subscribe the callback; put reactive updates in a pre-created
+computation rather than expecting the ref to rerun.
+
 `claimElementTree(root)` is renderer infrastructure for frames/routers/adopted
 SSR ranges. It sweep-claims `a[href]` and `form[action]` descendants when DOM arrives
 without compiled creation code; server export is a no-op. App code uses normal refs.
@@ -223,6 +259,7 @@ a string; awaiting `pipeTo` waits for the second render's delivery. Each render
 has exactly one consumer.
 
 `Portal` is client-only: SSR skips its children, async work, and serialization.
+Its optional `mount` accepts an `Element` or a `ShadowRoot`, without a cast.
 Hydration renders the children fresh after settle. Hoist server-required reads
 above it and put a local `Loading` inside for client-started data:
 

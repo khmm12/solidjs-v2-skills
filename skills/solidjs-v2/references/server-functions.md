@@ -133,6 +133,15 @@ function and arguments can share one source per server process. Gate each caller
 in the outer function; do not read per-viewer `locals` or capture outer locals in
 the shared answer.
 
+An ordinary server function returning a `ReadableStream<T>` resolves to a
+client-side `ReadableStream<T>`, retaining `getReader`, `pipeTo`, and `tee`.
+An HTTP round-trip decodes a new client object, not the original server-side
+instance. It is that decoded stream which passes through without the abort
+wrapper used for other async iterables. To cancel the underlying
+call, use `invoke(fn, { signal })` and abort that signal. Cancelling the returned
+stream stops reading but does not abort the call. Keep this distinct from
+`live(fn)`'s reconnecting snapshot protocol.
+
 ## Responses and errors
 
 Import from `@solidjs/web`:
@@ -145,7 +154,11 @@ Import from `@solidjs/web`:
 - `redirect(url, init?)`: ordinary `Response` with Location (302 default).
 - `reload(init?)`: ordinary empty-body `Response` carrying revalidation metadata.
 - `init.revalidate`: a string or string array of integration-defined cache keys.
-  Use `REVALIDATE_HEADER` (`"X-Revalidate"`) for the header name.
+  Omit it for the integration's default policy; `[]` or `""` explicitly revalidates
+  nothing. Those empty declarations send `X-Revalidate: ,`, not an empty header
+  value that an intermediary can drop. `REVALIDATE_ALL` (`"*"`) explicitly selects
+  everything. Both constants come from `@solidjs/web`; `REVALIDATE_HEADER` is
+  `"X-Revalidate"`.
 - `isResponseEnvelope(value)`: checks the registered `Symbol.for` envelope brand
   across bundles; `instanceof ResponseEnvelope` cannot do that. It recognizes
   `respond`'s envelope, not the ordinary Responses from `redirect`/`reload`.
@@ -199,7 +212,9 @@ does not match them to consumer registration IDs.
 `ServerFunctionOutcome` provides `id`, `value`, optional `response`, `request`,
 `thrown`, `targetUrl`, `revalidateKeys`, `foldedHeaders`. Target URL is the same-origin
 Location or referring page (absent for unusable/cross-origin targets); revalidation
-keys are split; folded headers apply mutation Set-Cookie effects for follow-up reads.
+keys are split: `undefined` means no declaration, `[]` an explicit empty one,
+`["*"]` everything, otherwise the named keys. Preserve these distinctions in
+collectors. Folded headers apply mutation Set-Cookie effects for follow-up reads.
 Server `foldSetCookies(headers, setCookies)` exposes this nonmutating cookie fold.
 
 ## No-JS forms and flash

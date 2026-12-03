@@ -21,6 +21,21 @@ node evals/run.mjs --resume evals/results/run-<timestamp>.json
 node evals/run.mjs --provider claude --models haiku --grader sonnet
 ```
 
+For deterministic checks of the shipped MathML and subscription examples, use
+a project with the reference versions of `solid-js`, `@solidjs/web`,
+`@solidjs/signals`, and TypeScript installed:
+
+```sh
+node evals/verify-contracts.mjs --project /path/to/project
+```
+
+This installs nothing. It extracts the actual reference snippets, runs strict
+positive/negative typechecks, and tests both development and production runtimes.
+Subscription checks include quiet replacements, replacement of callback-valued
+props, disposal before any emission, queued arrivals, and cancellation both
+during a pending pull and during a yield.
+Failed fixtures are retained in the supplied project for inspection.
+
 Defaults: Codex **Luna low** answers; **Astra medium** grades batches of eight.
 Other flags: `--models`, `--reasoning`, `--grader-provider`, `--grader`,
 `--grader-reasoning`, `--grade-batch-size`, `--concurrency`, `--n`, and
